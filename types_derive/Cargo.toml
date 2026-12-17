@@ -1,0 +1,17 @@
+[package]
+description  = "Procedural derive macros for ZeroLatency exchange primitive types."
+edition      = "2024"
+homepage     = "https://zerolatencylabs.com"
+license      = "MIT OR Apache-2.0"
+name         = "types_derive"
+repository   = "https://github.com/zero-latency-labs/rust-sdk"
+rust-version = "1.90"
+version      = "0.5.0"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote       = { workspace = true }
+syn         = { workspace = true }

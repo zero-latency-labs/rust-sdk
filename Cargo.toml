@@ -1,0 +1,37 @@
+[workspace]
+members = [ "primitives", "requests", "sdk", "types_derive" ]
+resolver = "3"
+
+[workspace.dependencies]
+anyhow = "1.0.104"
+base64 = "0.22"
+chrono = "0.4.45"
+ed25519-dalek = { version = "2.1", features = [ "rand_core", "serde" ] }
+flate2 = "1.1.9"
+futures = "0.3.34"
+hex = "0.4.3"
+k256 = { version = "0.13.3", features = [ "ecdsa", "pem" ] }
+p256 = { version = "0.13", features = [ "ecdsa" ] }
+proc-macro2 = "1.0.107"
+proptest = "1"
+quote = "1.0.47"
+rand = "0.9.5"
+reqwest = "0.12.24"
+rust_decimal = "1.38.0"
+serde = { version = "1.0.229", features = [ "rc" ] }
+serde-big-array = "0.5.1"
+serde_json = "1.0.154"
+serde_urlencoded = "0.7.1"
+sha2 = "0.10.9"
+sha3 = "=0.10.8"
+strum = { version = "0.27", features = [ "derive" ] }
+syn = "2.0.119"
+thiserror = "2.0.21"
+tokio = "1.53.2"
+tokio-native-tls = "0.3.1"
+tokio-tungstenite = { version = "0.28.0", features = [ "native-tls" ] }
+utoipa = "5"
+uuid = "1.28.0"
+wincode = { version = "0.5.5", features = [ "derive", "uuid" ] }
+wycheproof = { version = "0.7.0", default-features = false, features = [ "ecdsa", "eddsa" ] }
+zerocopy = "0.8.62"

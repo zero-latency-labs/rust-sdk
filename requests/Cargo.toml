@@ -1,0 +1,52 @@
+[package]
+description  = "Signed request payloads, wire framing, and cryptographic helpers for the ZeroLatency exchange."
+edition      = "2024"
+homepage     = "https://zerolatencylabs.com"
+license      = "MIT OR Apache-2.0"
+name         = "requests"
+repository   = "https://github.com/zero-latency-labs/rust-sdk"
+rust-version = "1.90"
+version      = "0.5.0"
+
+[dependencies]
+anyhow          = { workspace = true, optional = true }
+base64          = { workspace = true, optional = true }
+ed25519-dalek   = { workspace = true, optional = true }
+k256            = { workspace = true, optional = true }
+p256            = { workspace = true, optional = true }
+primitives      = { path = "../primitives" }
+rust_decimal    = { workspace = true, optional = true }
+serde           = { workspace = true, features = [ "derive" ] }
+serde-big-array = { workspace = true }
+serde_json      = { workspace = true, optional = true }
+sha2            = { workspace = true, optional = true }
+sha3            = { workspace = true, optional = true }
+strum           = { workspace = true, features = [ "derive" ] }
+utoipa          = { workspace = true, optional = true }
+wincode         = { workspace = true }
+zerocopy        = { workspace = true, features = [ "derive" ] }
+# The wire and Wycheproof vectors `test_utils` exposes.
+hex        = { workspace = true, optional = true, features = [ "serde" ] }
+wycheproof = { workspace = true, optional = true }
+
+[features]
+crypto = [
+    "dep:anyhow",
+    "dep:base64",
+    "dep:ed25519-dalek",
+    "dep:k256",
+    "dep:p256",
+    "dep:serde_json",
+    "dep:sha2",
+    "dep:sha3",
+]
+decimal = [ "dep:rust_decimal", "primitives/decimal" ]
+default = [  ]
+openapi = [ "dep:utoipa", "primitives/openapi" ]
+test_utils = [ "crypto", "dep:hex", "dep:wycheproof" ]
+uuid-v7 = [ "primitives/uuid-v7" ]
+
+[dev-dependencies]
+hex        = { workspace = true, features = [ "serde" ] }
+primitives = { path = "../primitives", features = [ "test_utils", "uuid-v7" ] }
+wycheproof = { workspace = true }

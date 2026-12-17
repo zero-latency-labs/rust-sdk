@@ -1,0 +1,38 @@
+[package]
+description  = "Rust client SDK for trading, account management, and market data streams on the ZeroLatency exchange."
+edition      = "2024"
+homepage     = "https://zerolatencylabs.com"
+license      = "MIT OR Apache-2.0"
+name         = "sdk"
+readme       = "README.md"
+repository   = "https://github.com/zero-latency-labs/rust-sdk"
+rust-version = "1.90"
+version      = "0.5.0"
+
+[dependencies]
+base64            = { workspace = true }
+chrono            = { workspace = true, features = [ "serde" ] }
+ed25519-dalek     = { workspace = true }
+flate2            = { workspace = true }
+futures           = { workspace = true }
+k256              = { workspace = true }
+primitives        = { path = "../primitives", features = [ "decimal", "uuid-v7" ] }
+rand              = { workspace = true }
+requests          = { path = "../requests", features = [ "crypto" ] }
+reqwest           = { workspace = true, features = [ "json" ] }
+rust_decimal      = { workspace = true }
+serde             = { workspace = true, features = [ "derive" ] }
+serde_json        = { workspace = true }
+thiserror         = { workspace = true }
+tokio             = { workspace = true, features = [ "net", "time" ] }
+tokio-native-tls  = { workspace = true }
+tokio-tungstenite = { workspace = true }
+uuid              = { workspace = true, features = [ "serde", "v7" ] }
+
+[dev-dependencies]
+anyhow           = { workspace = true }
+p256             = { workspace = true }
+primitives       = { path = "../primitives", features = [ "test_utils" ] }
+requests         = { path = "../requests", features = [ "test_utils" ] }
+serde_urlencoded = { workspace = true }
+tokio            = { workspace = true, features = [ "macros", "rt-multi-thread", "test-util" ] }

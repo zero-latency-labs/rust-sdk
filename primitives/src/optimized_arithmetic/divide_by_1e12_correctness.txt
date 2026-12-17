@@ -1,0 +1,192 @@
+                            CORRECTNESS ARGUMENT FOR
+          divide_u128_by_1e12_into_i64 AND divide_i128_by_1e12_into_i64.
+
+Let's first define the following constants:
+- D ≝ 5^12 = 244_140_625
+- T ≝ 10^12 = 2^12 × 5^12 = 2^12 D
+
+Let's also define the following notation:
+- ⌊·⌋ is the floor function
+- trunc(·) is truncation toward zero (Rust's integer division semantics)
+
+LEMMA (nested floor division): Let a be a non-negative integer and let b and c
+  be positive integers. Then ⌊a / (b c)⌋ = ⌊⌊a/b⌋ / c⌋.
+
+PROOF: Let a = q b c + r, where 0 ≤ r < b c. Then ⌊a / (b c)⌋ = q. Also
+  ⌊a / b⌋ = q c + ⌊r / b⌋. Since r < b c, we get ⌊r / b⌋ < c, so
+  ⌊⌊a / b⌋ / c⌋ = q + ⌊⌊r / b⌋ / c⌋ = q. ∎
+
+COROLLARY: ⌊value / T⌋ = ⌊⌊value / 2^12⌋ / D⌋. In code, if
+  shifted ≝ value >> 12, then ⌊value / T⌋ = ⌊shifted / D⌋.
+
+────────────────────────────────────────────────────────────────────────────────
+
+THEOREM: `divide_u128_by_1e12_into_i64` is correct.
+
+SPEC: For all value representable as a u128,
+  divide_u128_by_1e12_into_i64(value) returns Some(⌊value / T⌋) if ⌊value / T⌋
+  is representable as an i64, and None otherwise. Furthermore, no panics occur,
+  no arithmetic overflow occurs, and all debug_assert statements pass.
+
+PROOF: We proceed by case analysis on which branch the function takes.
+
+  CASE 1 (zero): value = 0.
+    Returns Some(0). ✓
+
+  CASE 2 (u64 fast path): value ≤ u64::MAX = 2^64 − 1.
+    Correctness of division:
+      `value as u64` is lossless since value ≤ u64::MAX. Rust u64 division
+      computes ⌊value / T⌋.
+
+    Result fits in i64:
+      ⌊value / T⌋ ≤ ⌊(2^64 − 1) / T⌋ = 18_446_744 < 2^63 = i64::MAX + 1. Cast to
+      i64 is therefore lossless. ✓
+
+  For the remaining cases, define shifted ≝ value >> 12 = ⌊value / 2^12⌋. Note
+  that by the corollary, ⌊value / T⌋ = ⌊shifted / D⌋.
+
+  CASE 3 (mid path): value > u64::MAX, shifted ≤ u64::MAX.
+    Correctness of division:
+      Since shifted ≤ u64::MAX, the cast `shifted as u64` is lossless, and Rust
+      u64 division computes ⌊shifted / D⌋.
+
+    Result fits in i64:
+      ⌊shifted / D⌋ ≤ ⌊(2^64 − 1) / D⌋ = 75_557_863_725 < 2^63. ✓
+
+  CASE 4 (overflow): shifted ≥ D << 63 = 2^63 D.
+    ⌊shifted / D⌋ ≥ 2^63 > i64::MAX. The result does not fit in i64.
+    Returns None. ✓
+
+  CASE 5 (two-limb): u64::MAX < shifted < 2^63 D.
+    This is schoolboy long division with 32-bit limbs (cf. Hacker's Delight,
+    §9-2). We decompose shifted into two limbs:
+      d1 ≝ shifted >> 32,         (high limb, fits in u64 since D < 2^28)
+      d0 ≝ shifted & 0xFFFFFFFF,  (low 32-bit limb)
+    so that shifted = d1 × 2^32 + d0.
+
+    High quotient and remainder:
+      q1 = ⌊d1 / D⌋, r1 = d1 − q1 D, so d1 = q1 D + r1, 0 ≤ r1 < D.
+
+    Combined low dividend:
+      n0 = 2^32 r1 + d0. Since r1 < D < 2^28 and d0 < 2^32, we get
+      n0 < 2^60. Fits in u64. No overflow.
+
+    Low quotient:
+      q0 = ⌊n0 / D⌋. Since n0 ≤ 2^32 (D−1) + (2^32 − 1) = 2^32 D − 1,
+      we get q0 ≤ 2^32 − 1. Therefore q0 fits in 32 bits, and (q1 << 32) | q0
+      is lossless.
+
+    Correctness of recombination:
+      shifted = d1 × 2^32 + d0
+              = (q1 × D + r1) × 2^32 + d0
+              = q1 × D × 2^32 + (r1 × 2^32 + d0)
+      ⌊shifted / D⌋ = q1 × 2^32 + ⌊(r1 × 2^32 + d0) / D⌋
+                     = (q1 << 32) | q0
+
+    Result fits in i64:
+      shifted < 2^63 D, so ⌊shifted / D⌋ < 2^63. ✓
+
+  All debug_asserts compare the optimized result against value / T computed
+  via native u128 division, and pass by the correctness shown above. ∎
+
+────────────────────────────────────────────────────────────────────────────────
+
+THEOREM: `divide_i128_by_1e12_into_i64` is correct.
+
+SPEC: For all value representable as an i128,
+  divide_i128_by_1e12_into_i64(value) returns Some(trunc(value / T)) if
+  trunc(value / T) is representable as an i64, and None otherwise.
+  Furthermore, no panics occur, no arithmetic overflow occurs, and all
+  debug_assert statements pass.
+
+We first establish a key identity.
+
+IDENTITY (signed truncating division via unsigned floor division):
+  For value < 0, trunc(value / T) = −⌊|value| / T⌋.
+
+PROOF: Let |value| = q T + r, 0 ≤ r < T. Then ⌊|value| / T⌋ = q. Also
+  value / T = −|value| / T = −(q + r/T). Since 0 ≤ r/T < 1, truncation toward
+  zero gives trunc(value / T) = −q = −⌊|value| / T⌋. ∎
+
+This means we can compute |value|, divide by T (reusing the same tiered
+approach as the unsigned function), and conditionally negate.
+
+The function computes the sign once, then applies it at every exit point via
+the branchless identity (x ^ sign).wrapping_sub(sign), which equals x when
+sign = 0 and −x when sign = −1 (cf. Hacker's Delight, §2-4).
+
+PROOF: We proceed by case analysis on which branch the function takes.
+
+  CASE 1 (zero): value = 0. Returns Some(0). ✓
+
+  For the remaining cases, define sign ≝ (value >> 127) as i64. Observe that
+  sign = 0 if value ≥ 0 and −1 otherwise.
+
+  CASE 2 (u64 fast path): sign == (value >> 63) as i64.
+
+    Validity of the check:
+      This tests whether the top 65 bits of the two's complement
+      representation are all identical:
+      - All 0: value is a non-negative 63-bit number, 0 ≤ value ≤ 2^63 − 1.
+      - All 1: value is −2^63 plus a non-negative 63-bit number,
+        −2^63 ≤ value < 0.
+      In both cases |value| ≤ 2^63, which fits in u64.
+
+    Absolute value: abs_value ≝ ((value as i64 ^ sign).wrapping_sub(sign))
+        as u64.
+        See Hacker's Delight, §2-4.
+
+    Correctness of division:
+      abs_value / T computes ⌊|value| / T⌋. Since abs_value ≤ 2^63:
+      ⌊abs_value / T⌋ ≤ ⌊2^63 / T⌋ = 9_223_372. Fits in i64.
+
+    Sign restoration: signed_result ≝ (result ^ sign) − sign.
+      Again, refer to Hacker's Delight, §2-4.
+      - sign = 0:  result. ✓
+      - sign = −1: −result. Since result ≤ 9_223_372, −result > i64::MIN.
+        No overflow. ✓
+
+  For the remaining cases, define:
+    abs_value ≝ ((value ^ sign as i128).wrapping_sub(sign as i128)) as u128.
+  sign as i128 sign-extends. Again, Hacker's Delight, §2-4.
+
+  Also define shifted ≝ abs_value >> 12. By the corollary,
+  ⌊|value| / T⌋ = ⌊shifted / D⌋.
+
+  CASE 3 (mid path): shifted ≤ u64::MAX.
+    Correctness of division:
+      Since shifted ≤ u64::MAX, the cast `shifted as u64` is lossless, and
+      Rust u64 division computes ⌊shifted / D⌋ = ⌊|value| / T⌋.
+
+    Result fits in i64:
+      result ≤ ⌊u64::MAX / D⌋ = 75_557_863_725 < i64::MAX, so
+      −result > i64::MIN. No overflow. ✓
+
+  CASE 4 (overflow): shifted ≥ 2^63 D.
+    ⌊|value| / T⌋ = ⌊shifted / D⌋ ≥ 2^63.
+
+    - Positive value (sign = 0):
+      trunc(value / T) = ⌊shifted / D⌋ ≥ 2^63 > i64::MAX. Return None. ✓
+
+    - Negative value (sign ≠ 0):
+      trunc(value / T) = −⌊|value| / T⌋ ≤ −2^63.
+      · If ⌊|value| / T⌋ = 2^63 exactly: result is −2^63 = i64::MIN.
+        This fits in i64. Return Some(i64::MIN). ✓
+      · If ⌊|value| / T⌋ > 2^63: result < i64::MIN. Return None. ✓
+
+    The cold path checks this without division: we already know
+    shifted ≥ D 2^63 from the guard, and ⌊shifted / D⌋ = 2^63 iff
+    shifted ∈ [D 2^63, D 2^63 + D). So it suffices to check
+    sign ≠ 0 and shifted < D 2^63 + D.
+
+  CASE 5 (two-limb): u64::MAX < shifted < 2^63 D.
+    The division logic is identical to Case 5 of the unsigned theorem. By
+    that argument, (q1 << 32) | q0 = ⌊shifted / D⌋ = ⌊|value| / T⌋, and
+    the result fits in i64 (< 2^63). ✓
+
+    Sign restoration: (result ^ sign) − sign.
+      result < 2^63 = i64::MAX + 1, so result ≤ i64::MAX and −result ≥
+      −i64::MAX > i64::MIN. No overflow. ✓
+
+  All debug_asserts compare the optimized result against value / T computed
+  via native i128 division, and pass by the correctness shown above. ∎

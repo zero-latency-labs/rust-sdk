@@ -1,0 +1,39 @@
+[package]
+description  = "Core identifiers, fixed-point prices, quantities, timestamps, assets, and markets for the ZeroLatency exchange."
+edition      = "2024"
+homepage     = "https://zerolatencylabs.com"
+license      = "MIT OR Apache-2.0"
+name         = "primitives"
+repository   = "https://github.com/zero-latency-labs/rust-sdk"
+rust-version = "1.90"
+version      = "0.5.0"
+
+[dependencies]
+anyhow        = { workspace = true }
+chrono        = { workspace = true, optional = true, features = [ "serde" ] }
+likely_stable = "0.1"
+rust_decimal  = { workspace = true, optional = true, features = [ "serde" ] }
+serde         = { workspace = true, features = [ "derive" ] }
+serde_json    = { workspace = true, optional = true }
+strum         = { workspace = true, features = [ "derive" ] }
+thiserror     = { workspace = true }
+types_derive  = { path = "../types_derive" }
+utoipa        = { workspace = true, optional = true }
+uuid          = { workspace = true, features = [ "serde" ] }
+wincode       = { workspace = true }
+zerocopy      = { workspace = true, features = [ "derive" ] }
+
+[features]
+chrono     = [ "dep:chrono" ]
+decimal    = [ "dep:rust_decimal" ]
+default    = [  ]
+openapi    = [ "dep:utoipa" ]
+test_utils = [ "decimal", "dep:serde_json" ]
+uuid-v7    = [ "uuid/v7" ]
+
+[dev-dependencies]
+chrono       = { workspace = true, features = [ "serde" ] }
+proptest     = { workspace = true }
+rust_decimal = { workspace = true, features = [ "serde" ] }
+serde_json   = { workspace = true }
+uuid         = { workspace = true, features = [ "serde", "v7" ] }
