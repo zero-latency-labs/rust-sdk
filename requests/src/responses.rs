@@ -6,10 +6,7 @@ pub use ack::{
     PortfolioCreationAck, ScopedKeyRevocationAck, SessionCreationAck, SessionRevocationAck,
     SubaccountCreationAck,
 };
-pub use status::{
-    AccountStatus, Denied, InternalReject, MasterKeyStatus, Reject, SessionStatus, Status,
-    VaultOperatorStatus,
-};
+pub use status::{AccountStatus, Denied, MasterKeyStatus, Reject, SessionStatus, Status};
 
 use crate::requests::RequestBody;
 use primitives::id::{AccountId, PortfolioIndex, SubaccountIndex};
@@ -61,7 +58,7 @@ impl GenericResponse {
     /// The response that carries `ack`, for a request the exchange processed at `processed_at`.
     pub fn acking<A: Ack>(ack: A, processed_at: TimeStamp, rate_limit: AckRateLimitInfo) -> Self {
         Self {
-            status: I32::new(ack.status().code()),
+            status: I32::new(ack.status().into()),
             _pad: 0,
             processed_at: U64::new(processed_at.as_nanos()),
             body: ack.body(),
@@ -79,7 +76,7 @@ impl GenericResponse {
     /// The ack this response holds, read as an `A`. `None` if the response is a nack, or its
     /// status is not one of `A`'s.
     pub fn ack<A: Ack>(&self) -> Option<A> {
-        A::read(Status::from_code(self.status.get())?, self.body)
+        A::read(A::Status::try_from(self.status.get()).ok()?, self.body)
     }
 
     /// [`GenericResponse::ack`] of the response to a `T`.

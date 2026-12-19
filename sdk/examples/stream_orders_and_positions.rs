@@ -1,7 +1,7 @@
 //! Streams your open orders and positions.
 //!
 //! ```sh
-//! PRIVATE_FEED_URL=ws://localhost:8082/ws/v0/api API_KEY=... \
+//! PRIVATE_FEED_URL=ws://localhost:8082/ws/v1/api API_KEY=... \
 //!     cargo run -p sdk --example stream_orders_and_positions
 //! ```
 

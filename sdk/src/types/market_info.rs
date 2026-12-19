@@ -1,4 +1,4 @@
-//! Live market settings from `/api/v0/exchange-info` and the `market_info` channel.
+//! Live market settings from `/api/v1/exchange-info` and the `market_info` channel.
 
 use std::num::NonZeroU64;
 

@@ -4,6 +4,15 @@ All notable changes to the SDK are recorded here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-19
+
+### Changed
+
+- `Ack` has an associated type `Status`: the statuses the ack can have. It is `requests::responses::Status` for clients, so code that reads those acks is unaffected. `Status::from_code` now returns `None` for all codes, 2000 and up.
+- `EXCHANGE_INFO_PATH` is `/api/v1/exchange-info`: the market data REST routes are served under `/api/v1`, and the feeds under `/ws/v1/stream` and `/ws/v1/api`.
+- Minimum supported Rust version (`rust-version`) is raised from `1.90` to `1.95`.
+- Raised minimum `tokio` version to `1.54.2` and `serde_json` to `1.0.157`, and updated `Cargo.lock` for dependency security fixes (`openssl`, `rustls`, `rustls-webpki`, `tokio`, `rand`, `h2`, `rustix`, `serde_json`, `url`).
+
 ## [0.5.0] - 2026-12-16
 
 Includes the changes prepared for the unpublished 0.4.0 release.

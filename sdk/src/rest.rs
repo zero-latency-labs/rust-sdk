@@ -40,7 +40,7 @@ use crate::keys::{MasterKey, SessionKey};
 use crate::types::*;
 
 pub const HEALTH_PATH: &str = "/health";
-pub const EXCHANGE_INFO_PATH: &str = "/api/v0/exchange-info";
+pub const EXCHANGE_INFO_PATH: &str = "/api/v1/exchange-info";
 pub const PLACE_ORDER_PATH: &str = "/api/v1/trading/order/place";
 pub const UPDATE_ORDER_PATH: &str = "/api/v1/trading/order/update";
 pub const CANCEL_ORDER_PATH: &str = "/api/v1/trading/order/cancel";
@@ -1503,7 +1503,7 @@ mod tests {
                 ));
             }
             let (head, _) = server.join().unwrap();
-            assert!(head.starts_with("GET /api/v0/exchange-info HTTP/1.1\r\n"));
+            assert!(head.starts_with("GET /api/v1/exchange-info HTTP/1.1\r\n"));
             assert!(!head.to_ascii_lowercase().contains("x-api-key"));
         }
     }

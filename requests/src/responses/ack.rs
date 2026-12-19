@@ -7,8 +7,13 @@ use super::{CreatedAccount, CreatedPortfolio, CreatedSubaccount, RESPONSE_BODY_L
 ///
 /// A request names its ack type, so the exchange can only return a status the request has.
 pub trait Ack: Copy {
+    /// The statuses this ack can have. For every request a client makes, that is [`Status`].
+    ///
+    /// A status converts to the code a response carries in its status field, and back.
+    type Status: Copy + Into<i32> + TryFrom<i32>;
+
     /// The status of this ack.
-    fn status(&self) -> Status;
+    fn status(&self) -> Self::Status;
 
     /// The body this ack carries. A response is a fixed-size frame, so a status with no body
     /// carries zeros.
@@ -19,7 +24,7 @@ pub trait Ack: Copy {
     /// Create an ack for the request with a given `status` and `body`.
     ///
     /// `None` if the request cannot return the given status.
-    fn read(status: Status, body: [u8; RESPONSE_BODY_LEN]) -> Option<Self>;
+    fn read(status: Self::Status, body: [u8; RESPONSE_BODY_LEN]) -> Option<Self>;
 }
 
 /// The ack of a request the exchange applies, rejects or denies. `B` is what the response carries
@@ -32,6 +37,8 @@ pub enum ExchangeAck<B = ()> {
 }
 
 impl<B: ResponseBody> Ack for ExchangeAck<B> {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match *self {
             Self::Completed(_) => Status::Completed,
@@ -76,6 +83,8 @@ pub enum AccountCreationAck {
 }
 
 impl Ack for AccountCreationAck {
+    type Status = Status;
+
     fn status(&self) -> Status {
         Status::Account(match self {
             Self::Created(_) => AccountStatus::CreatedWithSession,
@@ -123,6 +132,8 @@ pub type SubaccountCreationAck = CreationAck<CreatedSubaccount>;
 pub type PortfolioCreationAck = CreationAck<CreatedPortfolio>;
 
 impl<B: ResponseBody> Ack for CreationAck<B> {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match *self {
             Self::Created(_) => Status::Completed,
@@ -164,6 +175,8 @@ pub enum SessionCreationAck {
 }
 
 impl Ack for SessionCreationAck {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match self {
             Self::Created => Status::Completed,
@@ -192,6 +205,8 @@ pub enum SessionRevocationAck {
 }
 
 impl Ack for SessionRevocationAck {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match self {
             Self::Revoked => Status::Completed,
@@ -222,6 +237,8 @@ pub enum KeyAdditionAck {
 }
 
 impl Ack for KeyAdditionAck {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match *self {
             Self::Added => Status::Completed,
@@ -264,6 +281,8 @@ pub enum AdminKeyDisableAck {
 }
 
 impl Ack for AdminKeyDisableAck {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match *self {
             Self::Disabled => Status::Completed,
@@ -304,6 +323,8 @@ pub enum ScopedKeyRevocationAck {
 }
 
 impl Ack for ScopedKeyRevocationAck {
+    type Status = Status;
+
     fn status(&self) -> Status {
         match *self {
             Self::Revoked => Status::Completed,
@@ -336,12 +357,12 @@ mod tests {
     use strum::IntoEnumIterator;
 
     /// `ack` reads back from its own status and body.
-    fn assert_round_trips<A: Ack + PartialEq + std::fmt::Debug>(ack: A) {
+    fn assert_round_trips<A: Ack<Status = Status> + PartialEq + std::fmt::Debug>(ack: A) {
         assert_eq!(A::read(ack.status(), ack.body()), Some(ack));
     }
 
     /// An `A` read from a status has that status, so no status reads as the ack of another.
-    fn assert_reads_no_status_as_another<A: Ack>() {
+    fn assert_reads_no_status_as_another<A: Ack<Status = Status>>() {
         for status in Status::iter() {
             if let Some(ack) = A::read(status, [0; RESPONSE_BODY_LEN]) {
                 assert_eq!(ack.status(), status);

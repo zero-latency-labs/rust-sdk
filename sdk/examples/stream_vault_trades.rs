@@ -5,7 +5,7 @@
 //! holds the recent history; live frames then carry each release.
 //!
 //! ```sh
-//! FEED_URL=ws://localhost:8080/ws/v0/stream cargo run -p sdk --example stream_vault_trades
+//! FEED_URL=ws://localhost:8080/ws/v1/stream cargo run -p sdk --example stream_vault_trades
 //! ```
 
 use sdk::public_feed::VaultTrade;

@@ -674,16 +674,16 @@ mod tests {
             path: path.to_owned(),
         };
         assert_eq!(
-            parse_ws_url("ws://feed.example.com:8080/ws/v0/stream").unwrap(),
-            url(false, "feed.example.com", 8080, "/ws/v0/stream")
+            parse_ws_url("ws://feed.example.com:8080/ws/v1/stream").unwrap(),
+            url(false, "feed.example.com", 8080, "/ws/v1/stream")
         );
         assert_eq!(
             parse_ws_url("ws://feed.example.com").unwrap(),
             url(false, "feed.example.com", 80, "/")
         );
         assert_eq!(
-            parse_ws_url("wss://feed.example.com/custom/ws/v0/stream").unwrap(),
-            url(true, "feed.example.com", 443, "/custom/ws/v0/stream")
+            parse_ws_url("wss://feed.example.com/custom/ws/v1/stream").unwrap(),
+            url(true, "feed.example.com", 443, "/custom/ws/v1/stream")
         );
         assert_eq!(
             parse_ws_url("wss://feed.example.com:8443/x").unwrap(),

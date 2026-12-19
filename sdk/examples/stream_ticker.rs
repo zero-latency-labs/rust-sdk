@@ -1,7 +1,7 @@
 //! Streams the ticker for one market.
 //!
 //! ```sh
-//! FEED_URL=ws://localhost:8080/ws/v0/stream MARKET=BTC-PERP \
+//! FEED_URL=ws://localhost:8080/ws/v1/stream MARKET=BTC-PERP \
 //!     cargo run -p sdk --example stream_ticker
 //! ```
 

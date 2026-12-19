@@ -5,7 +5,7 @@
 //! newer changes.
 //!
 //! ```sh
-//! FEED_URL=ws://localhost:8080/ws/v0/stream cargo run -p sdk --example stream_vault_positions
+//! FEED_URL=ws://localhost:8080/ws/v1/stream cargo run -p sdk --example stream_vault_positions
 //! ```
 
 use rust_decimal::Decimal;

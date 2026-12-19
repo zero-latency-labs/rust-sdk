@@ -6,7 +6,7 @@
 //! down, and `at_risk` once it is thin. A halted market may rarely read `unavailable`.
 //!
 //! ```sh
-//! FEED_URL=ws://localhost:8080/ws/v0/stream cargo run -p sdk --example stream_adl_state
+//! FEED_URL=ws://localhost:8080/ws/v1/stream cargo run -p sdk --example stream_adl_state
 //! ```
 
 use std::collections::HashMap;

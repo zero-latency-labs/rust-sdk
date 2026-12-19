@@ -1,5 +1,5 @@
 //! Client for the exchange's private, per-account data stream
-//! (e.g. `ws://host:8082/ws/v0/api`).
+//! (e.g. `ws://host:8082/ws/v1/api`).
 //!
 //! [`PrivateFeed::connect`] authenticates with your API key and returns once
 //! the server confirms. When the connection ends, [`PrivateFeed::reconnect`] replaces it.
@@ -525,7 +525,7 @@ pub struct PrivatePortfolioId {
 /// use sdk::{PrivateArgs, PrivateChannel, PrivateEvent, PrivateFeed};
 ///
 /// # async fn run() -> sdk::Result<()> {
-/// let mut feed = PrivateFeed::connect("ws://localhost:8082/ws/v0/api", "<your API key>").await?;
+/// let mut feed = PrivateFeed::connect("ws://localhost:8082/ws/v1/api", "<your API key>").await?;
 /// feed.subscribe(PrivateChannel::Positions, PrivateArgs::default())
 ///     .await?;
 ///
@@ -565,7 +565,7 @@ fn resubscribe_wait(sent: usize) -> Duration {
 }
 
 impl PrivateFeed {
-    /// Connects to `url` (e.g. `ws://localhost:8082/ws/v0/api`) and
+    /// Connects to `url` (e.g. `ws://localhost:8082/ws/v1/api`) and
     /// authenticates with the API key. Returns once the server confirms.
     ///
     /// # Errors

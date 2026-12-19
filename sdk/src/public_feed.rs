@@ -1,5 +1,5 @@
 //! Client for the exchange's public market data stream
-//! (e.g. `ws://host:8080/ws/v0/stream`).
+//! (e.g. `ws://host:8080/ws/v1/stream`).
 //!
 //! The stream requires the permessage-deflate WebSocket extension, provided
 //! by the bundled WebSocket transport. A subscription
@@ -497,7 +497,7 @@ pub struct IndexPrice {
 /// use sdk::{ChannelData, PublicEvent, PublicFeed};
 ///
 /// # async fn run() -> sdk::Result<()> {
-/// let mut feed = PublicFeed::connect("ws://localhost:8080/ws/v0/stream").await?;
+/// let mut feed = PublicFeed::connect("ws://localhost:8080/ws/v1/stream").await?;
 /// feed.subscribe("agg_trades", &[("market", "BTC-PERP")]).await?;
 ///
 /// while let Some(event) = feed.next().await? {
@@ -530,7 +530,7 @@ const _: () = {
 };
 
 impl PublicFeed {
-    /// Connects to the public feed, e.g. `ws://localhost:8080/ws/v0/stream`,
+    /// Connects to the public feed, e.g. `ws://localhost:8080/ws/v1/stream`,
     /// or over TLS with a `wss://` URL.
     ///
     /// # Errors

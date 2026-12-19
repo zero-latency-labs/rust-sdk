@@ -15,7 +15,7 @@ use ed25519_dalek::Signer;
 use primitives::id::IdOrigin;
 
 use crate::master_key::{PasskeyAuth, Secp256k1Auth};
-use crate::responses::Ack;
+use crate::responses::{Ack, Status};
 use crate::session_key::Ed25519Auth;
 
 /// Represents a fully signed request, including the header, the request body, the public key, and
@@ -567,7 +567,7 @@ pub trait RequestBody: BodyLayout {
     const REQUEST_TYPE: RequestType;
 
     /// The ack the exchange returns after processing this request.
-    type Ack: Ack;
+    type Ack: Ack<Status = Status>;
 }
 
 /// The wire form of a [`Request<T>`].

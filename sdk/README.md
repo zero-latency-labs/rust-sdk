@@ -143,7 +143,7 @@ use sdk::{ChannelData, PublicEvent, PublicFeed};
 
 #[tokio::main]
 async fn main() -> sdk::Result<()> {
-    let mut feed = PublicFeed::connect("ws://localhost:8080/ws/v0/stream").await?;
+    let mut feed = PublicFeed::connect("ws://localhost:8080/ws/v1/stream").await?;
     feed.subscribe("agg_trades", &[("market", "BTC-PERP")]).await?;
 
     while let Some(event) = feed.next().await? {
@@ -201,7 +201,7 @@ use sdk::{PublicEvent, PublicFeed, SdkError};
 
 #[tokio::main]
 async fn main() -> sdk::Result<()> {
-    let mut feed = PublicFeed::connect("ws://localhost:8080/ws/v0/stream").await?;
+    let mut feed = PublicFeed::connect("ws://localhost:8080/ws/v1/stream").await?;
     feed.subscribe("ticker", &[("market", "BTC-PERP")]).await?;
 
     loop {
@@ -251,8 +251,8 @@ EXCHANGE_URL=http://localhost:8000 cargo run -p sdk --example bootstrap_account
 | Variable | Testnet value |
 | --- | --- |
 | `EXCHANGE_URL` | `https://exchange.testnet.zerolatencylabs.com` |
-| `FEED_URL` | `wss://feed.testnet.zerolatencylabs.com/ws/v0/stream` |
-| `PRIVATE_FEED_URL` | `wss://feed.testnet.zerolatencylabs.com/ws/v0/api` |
+| `FEED_URL` | `wss://feed.testnet.zerolatencylabs.com/ws/v1/stream` |
+| `PRIVATE_FEED_URL` | `wss://feed.testnet.zerolatencylabs.com/ws/v1/api` |
 
 Market settings (`exchange_info`) come from `https://feed.testnet.zerolatencylabs.com`.
 

@@ -30,9 +30,6 @@ pub enum Status {
     MasterKey(MasterKeyStatus),
     Session(SessionStatus),
     Account(AccountStatus),
-    /// The exchange rejected a request one of its own services made.
-    InternalRejected(InternalReject),
-    VaultOperator(VaultOperatorStatus),
 }
 
 impl Status {
@@ -47,12 +44,10 @@ impl Status {
             Self::MasterKey(status) => status as i32,
             Self::Session(status) => status as i32,
             Self::Account(status) => status as i32,
-            Self::InternalRejected(reject) => reject as i32,
-            Self::VaultOperator(status) => status as i32,
         }
     }
 
-    /// The status `code` names. `None` for a nack's code, or a code this build does not know.
+    /// The status `code` names. `None` for a nack's code, or any unknown code.
     pub fn from_code(code: i32) -> Option<Self> {
         match code {
             Self::COMPLETED => Some(Self::Completed),
@@ -61,8 +56,6 @@ impl Status {
             300..=399 => SessionStatus::from_repr(code).map(Self::Session),
             400..=499 => AccountStatus::from_repr(code).map(Self::Account),
             1000..=1999 => Reject::from_repr(code).map(Self::Rejected),
-            2000..=2099 => InternalReject::from_repr(code).map(Self::InternalRejected),
-            2100..=2199 => VaultOperatorStatus::from_repr(code).map(Self::VaultOperator),
             _ => None,
         }
     }
@@ -76,8 +69,6 @@ impl Status {
             Self::MasterKey(status) => status.label(),
             Self::Session(status) => status.label(),
             Self::Account(status) => status.label(),
-            Self::InternalRejected(reject) => reject.label(),
-            Self::VaultOperator(status) => status.label(),
         }
     }
 
@@ -85,11 +76,10 @@ impl Status {
     pub const fn is_success(self) -> bool {
         match self {
             Self::Completed => true,
-            Self::Rejected(_) | Self::Denied(_) | Self::InternalRejected(_) => false,
+            Self::Rejected(_) | Self::Denied(_) => false,
             Self::MasterKey(status) => status.is_success(),
             Self::Session(status) => status.is_success(),
             Self::Account(status) => status.is_success(),
-            Self::VaultOperator(status) => status.is_success(),
         }
     }
 
@@ -106,8 +96,21 @@ impl Status {
             .chain(MasterKeyStatus::iter().map(Self::MasterKey))
             .chain(SessionStatus::iter().map(Self::Session))
             .chain(AccountStatus::iter().map(Self::Account))
-            .chain(InternalReject::iter().map(Self::InternalRejected))
-            .chain(VaultOperatorStatus::iter().map(Self::VaultOperator))
+    }
+}
+
+impl From<Status> for i32 {
+    fn from(status: Status) -> Self {
+        status.code()
+    }
+}
+
+/// Fails with the code where [`Status::from_code`] is `None`.
+impl TryFrom<i32> for Status {
+    type Error = i32;
+
+    fn try_from(code: i32) -> Result<Self, i32> {
+        Self::from_code(code).ok_or(code)
     }
 }
 
@@ -252,42 +255,6 @@ impl Reject {
     }
 }
 
-/// Why the exchange rejected a request one of its own services made, where the reason is one no
-/// client request meets. Its codes are 2000 to 2099.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, FromRepr, EnumIter)]
-#[repr(i32)]
-pub enum InternalReject {
-    /// A market-status change was rejected because the requested transition is not
-    /// permitted from the current status, or a required price is missing.
-    InvalidMarketStatusTransition = 2000,
-    /// The deposit's recipient account does not exist.
-    UnknownDepositRecipient = 2001,
-    /// The deposit's index was already credited.
-    DepositAlreadyCredited = 2002,
-    /// The exchange holds no pending deposit under the request's receipt index.
-    NoPendingDeposit = 2003,
-    /// The request differs from the pending deposit the exchange holds under its receipt index.
-    PendingDepositMismatch = 2004,
-    /// The exchange consumed this item of the forced-request queue already.
-    ForcedRequestAlreadyConsumed = 2005,
-    /// A forced-request queue item with an index past the next one.
-    ForcedRequestOutOfOrder = 2006,
-}
-
-impl InternalReject {
-    const fn label(self) -> &'static str {
-        match self {
-            Self::InvalidMarketStatusTransition => "rejected_invalid_market_status_transition",
-            Self::UnknownDepositRecipient => "rejected_unknown_deposit_recipient",
-            Self::DepositAlreadyCredited => "rejected_deposit_already_credited",
-            Self::NoPendingDeposit => "rejected_no_pending_deposit",
-            Self::PendingDepositMismatch => "rejected_pending_deposit_mismatch",
-            Self::ForcedRequestAlreadyConsumed => "rejected_forced_request_already_consumed",
-            Self::ForcedRequestOutOfOrder => "rejected_forced_request_out_of_order",
-        }
-    }
-}
-
 /// Why a signer may not make a request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromRepr, EnumIter)]
 #[repr(i32)]
@@ -396,42 +363,6 @@ impl AccountStatus {
         match self {
             Self::CreatedWithSession | Self::CreatedSessionFailed => true,
             Self::CreationRejected | Self::RejectedMasterKeyDisabled => false,
-        }
-    }
-}
-
-/// The statuses of the vault operator events the exchange takes from the settlement contract.
-/// Its codes are 2100 to 2199.
-///
-/// A key that was added to the vault is a [`Status::Completed`]. A key that was enabled again,
-/// or an event the vault could not apply, is the [`MasterKeyStatus`] of the same meaning.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, FromRepr, EnumIter)]
-#[repr(i32)]
-pub enum VaultOperatorStatus {
-    /// An event with a number the exchange applied already.
-    AlreadyApplied = 2100,
-    /// An event with a number past the next one.
-    OutOfOrder = 2101,
-    /// The settlement contract's first vault key is not the vault's genesis key.
-    GenesisKeyMismatch = 2102,
-    /// A removal applied: the key left the vault with its sessions.
-    Removed = 2103,
-}
-
-impl VaultOperatorStatus {
-    const fn label(self) -> &'static str {
-        match self {
-            Self::AlreadyApplied => "vault_master_key_already_applied",
-            Self::OutOfOrder => "vault_master_key_out_of_order",
-            Self::GenesisKeyMismatch => "vault_genesis_key_mismatch",
-            Self::Removed => "vault_master_key_removed",
-        }
-    }
-
-    const fn is_success(self) -> bool {
-        match self {
-            Self::Removed => true,
-            Self::AlreadyApplied | Self::OutOfOrder | Self::GenesisKeyMismatch => false,
         }
     }
 }

@@ -4,7 +4,7 @@
 //! live messages then carry each tick's executions, oldest first.
 //!
 //! ```sh
-//! FEED_URL=ws://localhost:8080/ws/v0/stream MARKET=BTC-PERP \
+//! FEED_URL=ws://localhost:8080/ws/v1/stream MARKET=BTC-PERP \
 //!     cargo run -p sdk --example stream_agg_trades
 //! ```
 
